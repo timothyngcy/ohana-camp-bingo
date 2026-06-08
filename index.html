@@ -256,52 +256,9 @@
       transform: scale(0.96);
     }
 
-    /* ── Photo preview modal ── */
-    .photo-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.88);
-      z-index: 200;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      padding: 24px;
-    }
-
-    .photo-modal.visible {
-      display: flex;
-      animation: fadeIn 0.2s ease;
-    }
-
     @keyframes fadeIn {
       from { opacity: 0; }
       to   { opacity: 1; }
-    }
-
-    .modal-preview {
-      max-width: 90%;
-      max-height: 58vh;
-      border-radius: 14px;
-      object-fit: contain;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
-    }
-
-    .modal-label {
-      color: rgba(255,255,255,0.75);
-      font-size: 0.85rem;
-      font-weight: 700;
-      text-align: center;
-      max-width: 260px;
-      line-height: 1.4;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
     }
 
     .modal-btn {
@@ -321,7 +278,108 @@
     .modal-btn.danger    { background: #e74c3c; color: white; }
     .modal-btn.secondary { background: rgba(255,255,255,0.18); color: white; border: 1.5px solid rgba(255,255,255,0.3); }
 
-    #file-input { display: none; }
+    /* ── Canvas drawing modal ── */
+    .canvas-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 200;
+      flex-direction: column;
+    }
+
+    .canvas-modal.visible {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .canvas-header {
+      padding: 14px 16px 10px;
+      flex-shrink: 0;
+    }
+
+    .canvas-prompt {
+      color: var(--yellow);
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1.35;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .canvas-hint {
+      color: rgba(255,255,255,0.55);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 0 12px;
+      display: flex;
+    }
+
+    #drawCanvas {
+      width: 100%;
+      height: 100%;
+      background: white;
+      border-radius: 14px;
+      display: block;
+      touch-action: none;
+    }
+
+    .canvas-footer {
+      padding: 12px 16px 20px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ── View existing drawing modal ── */
+    .view-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      z-index: 200;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px;
+    }
+
+    .view-modal.visible {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view-preview {
+      max-width: 90%;
+      max-height: 55vh;
+      border-radius: 14px;
+      object-fit: contain;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+      background: white;
+    }
+
+    .view-label {
+      color: rgba(255,255,255,0.7);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+      max-width: 280px;
+      line-height: 1.4;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
   </style>
 </head>
 <body>
@@ -339,18 +397,32 @@
     <button class="bingo-btn" id="bingoCloseBtn">Keep Going!</button>
   </div>
 
-  <!-- Photo view / retake modal -->
-  <div class="photo-modal" id="photoModal">
-    <img class="modal-preview" id="modalImg" src="" alt="Bingo photo">
-    <div class="modal-label" id="modalLabel"></div>
-    <div class="modal-actions">
-      <button class="modal-btn danger"    id="removeBtn">Remove</button>
-      <button class="modal-btn primary"   id="retakeBtn">Retake Photo</button>
-      <button class="modal-btn secondary" id="closeModalBtn">Close</button>
+  <!-- Canvas drawing modal -->
+  <div class="canvas-modal" id="canvasModal">
+    <div class="canvas-header">
+      <span class="canvas-prompt" id="canvasPrompt"></span>
+      <span class="canvas-hint">Ask the other person to sign here!</span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="drawCanvas"></canvas>
+    </div>
+    <div class="canvas-footer">
+      <button class="modal-btn secondary" id="clearDrawBtn">Clear</button>
+      <button class="modal-btn secondary" id="cancelDrawBtn">Cancel</button>
+      <button class="modal-btn primary"   id="saveDrawBtn">Save</button>
     </div>
   </div>
 
-  <input type="file" id="file-input" accept="image/*">
+  <!-- View existing drawing modal -->
+  <div class="view-modal" id="viewModal">
+    <img class="view-preview" id="viewImg" src="" alt="Signature">
+    <div class="view-label" id="viewLabel"></div>
+    <div class="modal-actions">
+      <button class="modal-btn danger"    id="removeDrawBtn">Remove</button>
+      <button class="modal-btn primary"   id="redrawBtn">Redo</button>
+      <button class="modal-btn secondary" id="closeViewBtn">Close</button>
+    </div>
+  </div>
 
   <script>
     // ── Square content ────────────────────────────────────────────────────────
@@ -359,13 +431,13 @@
       "Find someone whose age is how long you've been in church, vice versa",
       "Find someone with the same shoe size as you",
       "Tell someone about your childhood dream job",
-      "Share your favourite memory in church",
-      "Recommend a song from your era and explain why it's so good",
-      "Find someone with the exact same coffee/drink order as you",
-      "Find someone who is born in the same month as you",
       "Share one piece of advice for the younger generation OR one hope you have for the older generation",
-      "Sing a line from your favourite worship song",
       "Learn at least 3 new dialect phrases / Gen-Z slang from another generation",
+      "Share your recommendations (meals, cafes, etc.) for KL",
+      "Find someone who is born in the same month as you",
+      "Recite the camp verse (Isaiah 54:2) by heart to another person",
+      "Sing a line from your favourite worship song",
+      "Find someone with the exact same coffee/drink order as you",
       "Tell someone about your favourite Kopitiam and the food you order there",
       "Share a photo of your family",
       "Dab someone up (must have the *PA* sound)",
@@ -374,31 +446,30 @@
     ];
 
     // ── State ─────────────────────────────────────────────────────────────────
-    const STORAGE_PHOTOS  = 'igb-photos-v1';
-    const STORAGE_BINGOS  = 'igb-bingos-v1';
+    const STORAGE_DRAWINGS = 'igb-drawings-v1';
+    const STORAGE_BINGOS   = 'igb-bingos-v1';
 
-    let photos = loadPhotos();
+    let drawings    = loadDrawings();
     let shownBingos = JSON.parse(localStorage.getItem(STORAGE_BINGOS) || '[]');
-
-    let activeCell  = null; // index of cell shown in modal
-    let pendingCell = null; // index of cell waiting for a photo
+    let activeCell  = null;
+    let pendingCell = null;
 
     // ── All winning lines (4 rows, 4 cols, 2 diagonals) ──────────────────────
     function getLines() {
       const lines = [];
       for (let i = 0; i < 4; i++) {
-        lines.push([i*4, i*4+1, i*4+2, i*4+3]);   // row
-        lines.push([i, i+4, i+8, i+12]);             // col
+        lines.push([i*4, i*4+1, i*4+2, i*4+3]);
+        lines.push([i, i+4, i+8, i+12]);
       }
-      lines.push([0, 5, 10, 15]);  // diagonal ↘
-      lines.push([3, 6, 9, 12]);   // diagonal ↙
+      lines.push([0, 5, 10, 15]);
+      lines.push([3, 6, 9, 12]);
       return lines;
     }
 
     // ── Persistence ───────────────────────────────────────────────────────────
-    function loadPhotos() {
+    function loadDrawings() {
       try {
-        const raw = localStorage.getItem(STORAGE_PHOTOS);
+        const raw = localStorage.getItem(STORAGE_DRAWINGS);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length === 16) return parsed;
@@ -407,32 +478,12 @@
       return new Array(16).fill(null);
     }
 
-    function savePhotos() {
+    function saveDrawings() {
       try {
-        localStorage.setItem(STORAGE_PHOTOS, JSON.stringify(photos));
+        localStorage.setItem(STORAGE_DRAWINGS, JSON.stringify(drawings));
       } catch (e) {
-        alert('Storage is full. Try removing a photo to free space.');
+        alert('Storage is full. Try removing a drawing to free space.');
       }
-    }
-
-    // ── Image resize ──────────────────────────────────────────────────────────
-    function resizeImage(file, maxPx = 480) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(maxPx / img.width, maxPx / img.height, 1);
-            const canvas = document.createElement('canvas');
-            canvas.width  = Math.round(img.width  * scale);
-            canvas.height = Math.round(img.height * scale);
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.62));
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
     }
 
     // ── Grid rendering ────────────────────────────────────────────────────────
@@ -455,9 +506,9 @@
         check.textContent = '✓';
         cell.appendChild(check);
 
-        if (photos[i]) {
+        if (drawings[i]) {
           const img = document.createElement('img');
-          img.src = photos[i];
+          img.src = drawings[i];
           img.className = 'cell-photo';
           img.alt = '';
           cell.appendChild(img);
@@ -474,7 +525,7 @@
     function updateWinningHighlights() {
       document.querySelectorAll('.cell.winning').forEach(c => c.classList.remove('winning'));
       getLines().forEach(line => {
-        if (line.every(i => photos[i])) {
+        if (line.every(i => drawings[i])) {
           line.forEach(i => {
             const el = document.querySelector(`.cell[data-index="${i}"]`);
             if (el) el.classList.add('winning');
@@ -485,50 +536,155 @@
 
     // ── Cell interaction ──────────────────────────────────────────────────────
     function onCellClick(index) {
-      if (photos[index]) {
-        openPhotoModal(index);
+      if (drawings[index]) {
+        openViewModal(index);
       } else {
-        pendingCell = index;
-        document.getElementById('file-input').click();
+        openCanvasModal(index);
       }
     }
 
-    function openPhotoModal(index) {
-      activeCell = index;
-      document.getElementById('modalImg').src = photos[index];
-      document.getElementById('modalLabel').textContent = SQUARES[index];
-      document.getElementById('photoModal').classList.add('visible');
+    // ── Canvas drawing modal ──────────────────────────────────────────────────
+    const canvasEl = document.getElementById('drawCanvas');
+    const ctx      = canvasEl.getContext('2d');
+    let isDrawing  = false;
+    let hasDrawn   = false;
+    let lastX = 0, lastY = 0;
+
+    function openCanvasModal(index) {
+      pendingCell = index;
+      document.getElementById('canvasPrompt').textContent = SQUARES[index];
+      document.getElementById('canvasModal').classList.add('visible');
+
+      // Size canvas to its rendered pixel dimensions
+      requestAnimationFrame(() => {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvasEl.getBoundingClientRect();
+        canvasEl.width  = Math.round(rect.width  * dpr);
+        canvasEl.height = Math.round(rect.height * dpr);
+        ctx.scale(dpr, dpr);
+        clearCanvas();
+      });
     }
 
-    function closePhotoModal() {
-      document.getElementById('photoModal').classList.remove('visible');
+    function closeCanvasModal() {
+      document.getElementById('canvasModal').classList.remove('visible');
+      pendingCell = null;
+      hasDrawn = false;
+    }
+
+    function clearCanvas() {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+      hasDrawn = false;
+    }
+
+    function getCoords(e) {
+      const rect = canvasEl.getBoundingClientRect();
+      const src  = e.touches ? e.touches[0] : e;
+      return {
+        x: src.clientX - rect.left,
+        y: src.clientY - rect.top
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      isDrawing = true;
+      const { x, y } = getCoords(e);
+      lastX = x; lastY = y;
+      ctx.beginPath();
+      ctx.arc(x, y, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+    }
+
+    function draw(e) {
+      e.preventDefault();
+      if (!isDrawing) return;
+      hasDrawn = true;
+      const { x, y } = getCoords(e);
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      lastX = x; lastY = y;
+    }
+
+    function endDraw(e) {
+      if (e) e.preventDefault();
+      isDrawing = false;
+    }
+
+    // Set up pen style
+    ctx.lineWidth   = 3;
+    ctx.lineCap     = 'round';
+    ctx.lineJoin    = 'round';
+    ctx.strokeStyle = '#1a1a1a';
+
+    canvasEl.addEventListener('touchstart', startDraw, { passive: false });
+    canvasEl.addEventListener('touchmove',  draw,      { passive: false });
+    canvasEl.addEventListener('touchend',   endDraw,   { passive: false });
+    canvasEl.addEventListener('mousedown',  startDraw);
+    canvasEl.addEventListener('mousemove',  draw);
+    canvasEl.addEventListener('mouseup',    endDraw);
+    canvasEl.addEventListener('mouseleave', endDraw);
+
+    document.getElementById('clearDrawBtn').addEventListener('click', clearCanvas);
+
+    document.getElementById('cancelDrawBtn').addEventListener('click', closeCanvasModal);
+
+    document.getElementById('saveDrawBtn').addEventListener('click', () => {
+      if (!hasDrawn) { closeCanvasModal(); return; }
+      const idx = pendingCell;
+      closeCanvasModal();
+      // Export at 1× CSS size as PNG
+      const offscreen = document.createElement('canvas');
+      const dpr = window.devicePixelRatio || 1;
+      offscreen.width  = Math.round(canvasEl.width  / dpr);
+      offscreen.height = Math.round(canvasEl.height / dpr);
+      offscreen.getContext('2d').drawImage(canvasEl, 0, 0, offscreen.width, offscreen.height);
+      drawings[idx] = offscreen.toDataURL('image/png');
+      saveDrawings();
+      buildGrid();
+      checkBingo();
+    });
+
+    // ── View existing drawing modal ───────────────────────────────────────────
+    function openViewModal(index) {
+      activeCell = index;
+      document.getElementById('viewImg').src   = drawings[index];
+      document.getElementById('viewLabel').textContent = SQUARES[index];
+      document.getElementById('viewModal').classList.add('visible');
+    }
+
+    function closeViewModal() {
+      document.getElementById('viewModal').classList.remove('visible');
       activeCell = null;
     }
 
-    // ── Modal button handlers ─────────────────────────────────────────────────
-    document.getElementById('removeBtn').addEventListener('click', () => {
+    document.getElementById('removeDrawBtn').addEventListener('click', () => {
       if (activeCell === null) return;
-      photos[activeCell] = null;
-      savePhotos();
+      drawings[activeCell] = null;
+      saveDrawings();
       buildGrid();
-      closePhotoModal();
+      closeViewModal();
     });
 
-    document.getElementById('retakeBtn').addEventListener('click', () => {
-      pendingCell = activeCell;
-      closePhotoModal();
-      document.getElementById('file-input').click();
+    document.getElementById('redrawBtn').addEventListener('click', () => {
+      const idx = activeCell;
+      closeViewModal();
+      openCanvasModal(idx);
     });
 
-    document.getElementById('closeModalBtn').addEventListener('click', closePhotoModal);
+    document.getElementById('closeViewBtn').addEventListener('click', closeViewModal);
 
+    document.getElementById('viewModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('viewModal')) closeViewModal();
+    });
+
+    // ── BINGO overlay ─────────────────────────────────────────────────────────
     document.getElementById('bingoCloseBtn').addEventListener('click', () => {
       document.getElementById('bingoOverlay').classList.remove('visible');
-    });
-
-    // Close modals by tapping backdrop
-    document.getElementById('photoModal').addEventListener('click', (e) => {
-      if (e.target === document.getElementById('photoModal')) closePhotoModal();
     });
 
     document.getElementById('bingoOverlay').addEventListener('click', (e) => {
@@ -537,34 +693,14 @@
       }
     });
 
-    // ── File input handler ────────────────────────────────────────────────────
-    document.getElementById('file-input').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      e.target.value = '';
-
-      if (!file || pendingCell === null) return;
-
-      const idx = pendingCell;
-      pendingCell = null;
-
-      const resized = await resizeImage(file);
-      photos[idx] = resized;
-      savePhotos();
-      buildGrid();
-      checkBingo();
-    });
-
     // ── Bingo detection ───────────────────────────────────────────────────────
-    function lineKey(line) {
-      return line.join(',');
-    }
+    function lineKey(line) { return line.join(','); }
 
     function checkBingo() {
       const newLine = getLines().find(line =>
-        line.every(i => photos[i]) &&
+        line.every(i => drawings[i]) &&
         !shownBingos.includes(lineKey(line))
       );
-
       if (newLine) {
         shownBingos.push(lineKey(newLine));
         localStorage.setItem(STORAGE_BINGOS, JSON.stringify(shownBingos));
